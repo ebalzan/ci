@@ -1,4 +1,31 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>ebalzan/ci//renovate/tooling#v2"]
+  "description": "The shared tooling preset, plus what only this repo has: the tools its actions run, the third-party actions pinned by SHA, and the Claude Code version that writes the PR descriptions. Every PR is reviewed and merged by hand.",
+  "extends": ["github>ebalzan/ci//renovate/tooling#v2"],
+  "packageRules": [
+    {
+      "description": "One PR each: git-cliff computes the release version, commitlint and Danger are the PR check, Claude Code writes the PR descriptions.",
+      "matchPackageNames": ["@anthropic-ai/claude-code", "@commitlint/cli", "danger", "git-cliff"],
+      "enabled": true
+    },
+    {
+      "description": "Third-party actions stay on a commit SHA, with the version in a comment.",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["actions/checkout", "actions/setup-node"],
+      "groupName": "github actions",
+      "pinDigests": true,
+      "enabled": true
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "CLAUDE_CODE in actions/auto-pr/action.yml.",
+      "managerFilePatterns": ["/^actions/auto-pr/action\\.yml$/"],
+      "matchStrings": [
+        "CLAUDE_CODE: '(?<depName>@anthropic-ai/claude-code)@(?<currentValue>[^']+)'"
+      ],
+      "datasourceTemplate": "npm"
+    }
+  ]
 }

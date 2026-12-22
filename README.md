@@ -332,6 +332,7 @@ The same flow applies here, with the same four workflows in [`.github/workflows`
 - **PR Checks** adds a `Validate` job: `npm run check`, `lint`, `lint:ci`, `format:check` and `test`. Release waits for it too, so a red test holds the release.
 - **`dev` changes only through a PR**, admins included: [`.github/rulesets/require-pull-request.json`](.github/rulesets/require-pull-request.json) turns `ci: require pull request` on, requires `Validate` too, and lets only GitHub Actions bypass it.
 - **Release** (the `ship` label) moves `vX.Y.Z` and the major tag `vX`, which is how every onboarded repo gets the release.
+- **Third-party actions** are pinned to a commit SHA, with the version in a comment. [`renovate.json`](renovate.json) updates them, `danger`, `git-cliff`, `@commitlint/cli` and the Claude Code version, on top of the shared preset.
 - **Deploy** publishes the tag to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no token). Set it up once on npmjs.com for `ebalzan/ci`, workflow `release.yml` (and `deploy.yml` for runs by hand), environment `npm`. A version npm already has is skipped.
 
 `test/self-workflows.test.mjs` keeps them in step with the templates: the same files and job names, local actions only.

@@ -45,13 +45,31 @@ test('every job sets up through ./actions/setup, after a sparse checkout of it',
       const steps = [...job.matchAll(/^ {6}- (?:id: \S+\n {8})?uses: (\S+)/gm)].map(
         ([, uses]) => uses,
       )
-      assert.deepEqual(steps.slice(0, 2), ['actions/checkout@v7', './actions/setup'], file)
+      assert.match(steps[0], /^actions\/checkout@/, file)
+      assert.equal(steps[1], './actions/setup', file)
       assert.equal(steps.filter(uses => uses.startsWith('actions/checkout@')).length, 1, file)
-      const bootstrap = job.split('uses: ./actions/setup')[0].split('uses: actions/checkout@v7')[1]
+      const bootstrap = job.split('uses: ./actions/setup')[0].split('uses: actions/checkout@')[1]
       assert.match(bootstrap, /^ {10}sparse-checkout: actions\/setup$/m, file)
       assert.match(bootstrap, /^ {10}persist-credentials: false$/m, file)
     }
   }
+})
+
+test('every third-party action is pinned to a commit SHA, with its version in a comment', () => {
+  const actions = join(ROOT, 'actions')
+  const files = [
+    ...readdirSync(SELF).map(file => join(SELF, file)),
+    ...readdirSync(actions).map(name => join(actions, name, 'action.yml')),
+  ]
+  let pinned = 0
+  for (const file of files) {
+    for (const [, uses] of readFileSync(file, 'utf8').matchAll(/^ *(?:- )?uses: (.+)$/gm)) {
+      if (uses.startsWith('./')) continue
+      assert.match(uses, /^[\w-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, file)
+      pinned++
+    }
+  }
+  assert.ok(pinned > 0)
 })
 
 test('the template job names are kept, so required checks still match', () => {

@@ -49,7 +49,7 @@ jobs:
       # ./actions/setup is a local action: its files must be on disk before it
       # runs. This fetches only them, from the workflow's own commit; setup then
       # checks out the ref the job needs.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: actions/setup
           persist-credentials: false
