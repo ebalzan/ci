@@ -65,10 +65,11 @@ prompt="${prompt//__TYPE__/$PR_LABEL}"
 prompt="${prompt//__BASE__/$base}"
 
 # --bare: none of the branch's own Claude settings, hooks or CLAUDE.md.
-# Read-only tools; git limited to log/diff/show; a hard cost cap.
+# Read-only tools; git limited to log/diff/show; a hard cost cap. It reads the
+# branch's content, so it does not get GH_TOKEN: only publish needs it.
 out="$RUNNER_TEMP/auto-pr-claude.json"
 if ! printf '%s\n' "$prompt" |
-  npx --yes "$CLAUDE_CODE" -p --bare --no-session-persistence --output-format json \
+  env -u GH_TOKEN npx --yes "$CLAUDE_CODE" -p --bare --no-session-persistence --output-format json \
     "${args[@]}" --max-budget-usd 1 \
     --tools 'Bash,Read,Grep,Glob' \
     --allowedTools 'Bash(git log:*),Bash(git diff:*),Bash(git show:*),Read,Grep,Glob' \
