@@ -9,7 +9,7 @@ The shared layer of every managed repo. For each file a repo can add or override
 | [`actions.env`](actions.env)                | shared Actions variables, read at run time (never pushed)  | the actions (`scripts/shared-vars.mjs`)       |
 | [`secrets.env.example`](#secretsenvexample) | the shared secrets every repo gets                         | `ebalzan-ci sync`                             |
 | [`repo-settings.json`](#repo-settingsjson)  | repository settings                                        | `ebalzan-ci sync`                             |
-| [`rulesets/`](#rulesets)                    | branch rulesets                                            | `ebalzan-ci sync`                             |
+| [`rulesets/`](#rulesets)                    | branch and tag rulesets                                    | `ebalzan-ci sync`                             |
 
 `sync` refuses unknown keys in `repo-settings.json` and in rulesets (GitHub would silently ignore them); the allowlists are in `lib/config.mjs` — extend them when GitHub adds a field.
 
@@ -39,14 +39,17 @@ Sent as `PATCH /repos/{owner}/{repo}`. History is linear, with no merge commits:
 
 One file per ruleset, matched to the one on GitHub by its `name`. `--prune` only ever deletes rulesets named `ci: …`.
 
-| File                        | Branch | Default  | What it does                                                                               |
-| --------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------ |
-| `protect-dev.json`          | dev    | active   | no deletion, no force push, linear history                                                 |
-| `protect-main.json`         | main   | active   | no deletion, no force push, linear history                                                 |
-| `require-pull-request.json` | dev    | disabled | changes only through a squash-merged work PR whose `pr-check / Work PR` check passed       |
-| `require-release-pr.json`   | main   | disabled | updates only by the bypass list (GitHub Actions), so nobody can merge into or push to main |
+| File                        | Ref           | Default  | What it does                                                                               |
+| --------------------------- | ------------- | -------- | ------------------------------------------------------------------------------------------ |
+| `protect-dev.json`          | dev           | active   | no deletion, no force push, linear history                                                 |
+| `protect-main.json`         | main          | active   | no deletion, no force push, linear history                                                 |
+| `protect-release-tags.json` | `v*.*.*` tags | active   | a release's tag is never moved or deleted                                                  |
+| `require-pull-request.json` | dev           | disabled | changes only through a squash-merged work PR whose `pr-check / Work PR` check passed       |
+| `require-release-pr.json`   | main          | disabled | updates only by the bypass list (GitHub Actions), so nobody can merge into or push to main |
 
 **protect-dev / protect-main.** `dev` is the integration branch, `main` the release branch. The Release workflow only fast-forwards them (`main` to `dev` plus the `chore(release): X.Y.Z` commit, `dev` to that commit), so nothing in the pipeline needs a bypass.
+
+**protect-release-tags.** The Release workflow only ever creates a `vX.Y.Z` tag, so it needs no bypass. The major tag `vX`, which it moves on every release, does not match the pattern. To redo a broken release, cut the next version; in an emergency, an admin disables the ruleset.
 
 **require-pull-request.** The work PR's title becomes the one commit on `dev`.
 
