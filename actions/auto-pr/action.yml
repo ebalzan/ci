@@ -107,6 +107,6 @@ runs:
         PR_KIND: ${{ steps.vars.outputs.kind }}
         PR_LABEL: ${{ steps.pr.outputs.label }}
         CHANGELOG: ${{ steps.pr.outputs.changelog }}
-        # Pinned: the CLI ships near-daily. Bump deliberately.
+        # Pinned: the CLI ships near-daily. Renovate proposes the bumps (renovate.json).
         CLAUDE_CODE: '@anthropic-ai/claude-code@2.1.299'
       run: bash "$GITHUB_ACTION_PATH/describe.sh"
