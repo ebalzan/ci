@@ -25,6 +25,7 @@ test('dry run: repo variables, shared runtime variables, settings, rulesets', t 
   assert.match(out, /read at run time \(not pushed\): .*AUTO_DESCRIBE_MODEL/)
   assert.match(out, /repository settings\n.*squash_merge_commit_title=PR_TITLE/)
   assert.match(out, /ci: protect main +active · protect-main\.json/)
+  assert.match(out, /ci: protect release tags +active · protect-release-tags\.json/)
   assert.match(out, /ci: require pull request +disabled · require-pull-request\.json/)
   assert.match(out, /ci: require release pull request +disabled · require-release-pr\.json/)
   assert.match(out, /Dry run complete/)

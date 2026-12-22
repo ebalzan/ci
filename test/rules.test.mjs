@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, matchesGlob } from 'node:path'
 import { test } from 'node:test'
 
 import { deepMerge, diffTopLevel, stripDocKeys } from '../lib/config.mjs'
@@ -65,16 +65,29 @@ test('shipped rulesets are well-formed and managed', () => {
     assert.ok(ruleset.name?.startsWith('ci: '), `${file}: name must start with "ci: " (pruning)`)
     assert.ok(!names.has(ruleset.name), `${file}: duplicate name`)
     names.add(ruleset.name)
-    assert.equal(ruleset.target, 'branch', file)
+    const prefix = { branch: 'refs/heads/', tag: 'refs/tags/' }[ruleset.target]
+    assert.ok(prefix, `${file}: target`)
     assert.ok(['active', 'disabled', 'evaluate'].includes(ruleset.enforcement), file)
     assert.ok(Array.isArray(ruleset.rules) && ruleset.rules.length > 0, file)
-    assert.ok(ruleset.conditions?.ref_name?.include?.length > 0, file)
+    const refs = ruleset.conditions?.ref_name?.include ?? []
+    assert.ok(refs.length > 0 && refs.every(ref => ref.startsWith(prefix)), file)
   }
 })
 
 const ruleset = file => JSON.parse(readFileSync(join(ROOT, 'config', 'rulesets', file), 'utf8'))
 const mergeMethods = ({ rules }) =>
   rules.find(rule => rule.type === 'pull_request').parameters.allowed_merge_methods
+
+test('a release tag never moves or goes away; the major tag still moves', () => {
+  const { enforcement, conditions, rules, bypass_actors } = ruleset('protect-release-tags.json')
+  assert.equal(enforcement, 'active')
+  assert.equal(bypass_actors, undefined)
+  // No `creation`: the Release workflow creates the tag.
+  assert.deepEqual(rules.map(rule => rule.type).sort(), ['deletion', 'update'])
+  const [pattern] = conditions.ref_name.include
+  assert.ok(matchesGlob('refs/tags/v2.3.2', pattern))
+  assert.ok(!matchesGlob('refs/tags/v2', pattern))
+})
 
 test('main and dev are never force-pushed and stay linear: the release only fast-forwards them', () => {
   for (const [file, ref] of [

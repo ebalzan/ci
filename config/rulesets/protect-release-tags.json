@@ -1,0 +1,10 @@
+{
+  "$comment": "vX.Y.Z tags: once released, never moved or deleted. The moving major tag vX does not match. See config/README.md#rulesets.",
+  "name": "ci: protect release tags",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["refs/tags/v*.*.*"], "exclude": [] }
+  },
+  "rules": [{ "type": "deletion" }, { "type": "update" }]
+}

@@ -8,7 +8,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { ROOT } from './helpers.mjs'
+import { desiredState } from '../lib/config.mjs'
+import { ROOT, tempDir } from './helpers.mjs'
 
 const SELF = join(ROOT, '.github', 'workflows')
 const TEMPLATES = join(ROOT, 'templates', '.github', 'workflows')
@@ -66,6 +67,29 @@ test('release waits for the checks of pr-checks.yml, Validate included', () => {
   const [, list] = read(SELF, 'release.yml').match(/^ {10}check-name: \|\n((?: {12}.+\n)+)/m)
   const names = list.trim().split(/\n */)
   assert.deepEqual(names, ['pr-check / Release PR', 'Validate'])
+  const jobs = jobNames(read(SELF, 'pr-checks.yml'))
+  for (const name of names) assert.ok(jobs.includes(name), name)
+})
+
+test('dev requires a PR and the checks of pr-checks.yml, and only GitHub Actions bypasses it', t => {
+  const { rulesets } = desiredState({
+    sharedDir: join(ROOT, 'config'),
+    secretsDir: tempDir(t),
+    repoDir: ROOT,
+  })
+  const { body } = rulesets.find(({ file }) => file === 'require-pull-request.json')
+  assert.equal(body.enforcement, 'active')
+  assert.deepEqual(body.conditions.ref_name.include, ['refs/heads/dev'])
+  // Without this one the Release workflow could not push dev.
+  assert.deepEqual(
+    body.bypass_actors.map(actor => [actor.actor_type, actor.actor_id]),
+    [['Integration', 15368]],
+  )
+  const rule = type => body.rules.find(rule => rule.type === type)
+  assert.ok(rule('pull_request'))
+  const required = rule('required_status_checks').parameters.required_status_checks
+  const names = required.map(check => check.context)
+  assert.deepEqual(names, ['pr-check / Work PR', 'Validate'])
   const jobs = jobNames(read(SELF, 'pr-checks.yml'))
   for (const name of names) assert.ok(jobs.includes(name), name)
 })
