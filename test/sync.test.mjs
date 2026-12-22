@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { mergeEnv, secretValue } from '../lib/config.mjs'
-import { gitRepo, isolatedEnv, runCli, tempDir, writeFile } from './helpers.mjs'
+import { SHARED_VARS, gitRepo, isolatedEnv, runCli, tempDir, writeFile } from './helpers.mjs'
 
 function dryRun(t, repoFiles, extraArgs = [], envOverrides = {}) {
   const env = { ...isolatedEnv(t), ...envOverrides }
@@ -31,7 +31,9 @@ test('dry run: repo variables, shared runtime variables, settings, rulesets', t 
 })
 
 test('dry run: a repo variable equal to the shared one is flagged redundant', t => {
-  const result = dryRun(t, { '.github/actions.env': 'AUTO_DESCRIBE_MODEL=claude-sonnet-5-5\n' })
+  const result = dryRun(t, {
+    '.github/actions.env': `AUTO_DESCRIBE_MODEL=${SHARED_VARS.AUTO_DESCRIBE_MODEL}\n`,
+  })
   assert.equal(result.status, 0, result.stderr + result.stdout)
   assert.match(result.stdout, /AUTO_DESCRIBE_MODEL +repo \(same as shared: redundant\)/)
 })

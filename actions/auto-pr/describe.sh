@@ -54,8 +54,8 @@ give_up() {
 model="${AUTO_DESCRIBE_MODEL:-}"
 [ -n "$model" ] || give_up "AUTO_DESCRIBE_MODEL is not set (config/actions.env)."
 args=(--model "$model")
-# Haiku rejects the effort setting.
-if [ -n "${AUTO_DESCRIBE_EFFORT:-}" ] && [[ "$model" != claude-haiku* ]]; then
+# Haiku 4.x rejects the effort setting; Haiku 5.5 and later take it.
+if [ -n "${AUTO_DESCRIBE_EFFORT:-}" ] && [[ "$model" != claude-haiku-4* ]]; then
   args+=(--effort "$AUTO_DESCRIBE_EFFORT")
 fi
 

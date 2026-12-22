@@ -9,7 +9,7 @@ import { test } from 'node:test'
 
 import { parseEnvFile } from '../lib/config.mjs'
 import { applySharedVars, BRANCH_DEFAULTS } from '../scripts/shared-vars.mjs'
-import { ROOT, tempDir, writeFile } from './helpers.mjs'
+import { ROOT, SHARED_VARS, tempDir, writeFile } from './helpers.mjs'
 
 const quiet = { info() {}, warning() {} }
 
@@ -62,7 +62,8 @@ test('run as a script, it appends what it set to $GITHUB_ENV', t => {
   assert.equal(result.status, 0, result.stderr)
   const written = readFileSync(githubEnv, 'utf8')
   assert.match(written, /^AUTO_PROJECT_NUMBER<<(ghadelimiter_[\w-]+)\n15\n\1$/m)
-  assert.match(written, /^AUTO_DESCRIBE_MODEL<<(ghadelimiter_[\w-]+)\nclaude-sonnet-5-5\n\1$/m)
+  const [, , model] = written.match(/^AUTO_DESCRIBE_MODEL<<(ghadelimiter_[\w-]+)\n(.+)\n\1$/m)
+  assert.equal(model, SHARED_VARS.AUTO_DESCRIBE_MODEL)
   assert.doesNotMatch(written, /^PATH</m, 'only the keys it set')
 })
 

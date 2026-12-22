@@ -4,16 +4,19 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { prConfig } from '../actions/pr-checks/rules.mjs'
+import { parseEnvFile } from '../lib/config.mjs'
 import { BRANCH_DEFAULTS } from '../scripts/shared-vars.mjs'
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 export const CLI = join(ROOT, 'bin', 'cli.mjs')
+// The real config/actions.env, so changing a shared value breaks no test.
+export const SHARED_VARS = parseEnvFile(readFileSync(join(ROOT, 'config', 'actions.env'), 'utf8'))
 
 export function tempDir(t, prefix = 'ebalzan-ci-test-') {
   const dir = mkdtempSync(join(tmpdir(), prefix))
