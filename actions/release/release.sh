@@ -13,7 +13,7 @@
 # With a package.json, a `chore(release): X.Y.Z` commit bumps it (and the
 # lockfile) and the tag goes on that commit; without one, on the head itself.
 # Main and dev (both fast-forwarded to that commit), the tag and the moving
-# major tag vX (what callers pin, e.g. `uses: …@v1`) are pushed in one atomic
+# major tag vX (what callers pin, e.g. `uses: …@v2`) are pushed in one atomic
 # push: when main or dev moved meanwhile it is rejected and nothing is left
 # half done. Main and dev end on the same commit, so the next release PR starts
 # from the release. git-cliff and publish.sh match vX.Y.Z only, so vX never
