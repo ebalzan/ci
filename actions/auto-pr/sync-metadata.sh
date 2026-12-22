@@ -59,6 +59,7 @@ if [ -n "${AUTO_PROJECT_NUMBER:-}" ]; then
   export GH_TOKEN="$PROJECT_TOKEN"
   owner="${AUTO_PROJECT_OWNER:-$GITHUB_REPOSITORY_OWNER}"
   project=''
+  # shellcheck disable=SC2016 # $login is a GraphQL variable
   case "$(gh api graphql -f "login=$owner" \
     -f query='query($login: String!) { repositoryOwner(login: $login) { __typename } }' \
     --jq '.data.repositoryOwner.__typename // empty')" in
@@ -74,6 +75,7 @@ if [ -n "${AUTO_PROJECT_NUMBER:-}" ]; then
   fi
   pr_id="$(gh api "repos/$GH_REPO/pulls/$number" --jq .node_id)"
   # Adding an item already on the board returns it: safe on every push.
+  # shellcheck disable=SC2016 # $project and $pr are GraphQL variables
   if [ -z "$project" ] || [ -z "$pr_id" ] ||
     ! gh api graphql -f "project=$project" -f "pr=$pr_id" -f query='
       mutation($project: ID!, $pr: ID!) {
