@@ -59,6 +59,12 @@ jobs:
 
       - id: release
         uses: __CI_REPO__/actions/release@__CI_REF__
+        # Only the PR check is waited for. To hold a release on this repo's own
+        # jobs too, list every job name of pr-checks.yml it needs:
+        # with:
+        #   check-name: |
+        #     pr-check / Release PR
+        #     Validate
 
   deploy:
     needs: release

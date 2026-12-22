@@ -9,8 +9,9 @@
 #                         the branch defaults (scripts/shared-vars.mjs).
 #   2. Verify             `labeled`: dev is still the PR's head, main is in its
 #                         history (a fast-forward), it has no merge commit, and
-#                         the PR check passed on it (waits while it runs). A
-#                         head already on main is a re-run. verify.sh.
+#                         every `check-name` check passed on it (waits while
+#                         one runs). A head already on main is a re-run.
+#                         verify.sh.
 #   3. Version and tag    the title scripts/release-title.mjs computes for the
 #                         head must equal the PR title; vX.Y.Z comes from it.
 #                         With a package.json, a `chore(release): X.Y.Z` commit
@@ -39,7 +40,7 @@ inputs:
     description: Token for gh (contents write, checks read).
     default: ${{ github.token }}
   check-name:
-    description: The check that must have passed on the release PR's head.
+    description: The checks that must have passed on the release PR's head, one per line. A list replaces the default, so keep the PR check in it.
     default: pr-check / Release PR
 outputs:
   tag:

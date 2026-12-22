@@ -2,7 +2,8 @@
 # Release — this repo's own, not an onboarded copy.
 #
 # The same jobs as templates/.github/workflows/release.yml: add the `ship`
-# label to the dev → main release PR once its check passes, and ./actions/release
+# label to the dev → main release PR once its checks pass (the PR check and
+# Validate), and ./actions/release
 # fast-forwards main to dev, bumps package.json, pushes vX.Y.Z and the moving
 # major tag vX (what every onboarded repo pins) and creates the GitHub Release.
 # Then `deploy` publishes that tag to npm (deploy.yml).
@@ -62,6 +63,11 @@ jobs:
 
       - id: release
         uses: ./actions/release
+        with:
+          # The job names of pr-checks.yml: a red or running test holds the release.
+          check-name: |
+            pr-check / Release PR
+            Validate
 
   deploy:
     needs: release
