@@ -75,7 +75,8 @@ const originGit = (ctx, ...args) =>
   execFileSync('git', ['--git-dir', ctx.origin, ...args], { env: ctx.env, encoding: 'utf8' }).trim()
 
 // A gh that logs each call. `gh release view` answers with GH_VIEW_STATUS;
-// `gh api` (the check runs) prints GH_CHECK_RUN, as its --jq would, or runs its
+// `gh api` (the check runs) prints GH_CHECK_RUN (GH_CHECK_VALIDATE for the
+// Validate check, when set), as its --jq would, or runs its
 // real --jq filter over GH_CHECK_RUNS (the API's JSON).
 function stubGh(t) {
   const bin = tempDir(t)
@@ -89,6 +90,7 @@ function stubGh(t) {
       '  printf %s "$GH_CHECK_RUNS" | jq -r "$2"\n' +
       '  exit 0\n' +
       'fi\n' +
+      'case "$*" in *check_name=Validate*) GH_CHECK_RUN="${GH_CHECK_VALIDATE-$GH_CHECK_RUN}" ;; esac\n' +
       '[ "$1" = api ] && printf \'%s\\n\' "${GH_CHECK_RUN:-}"\n' +
       'exit 0\n',
     { mode: 0o755 },
@@ -153,6 +155,30 @@ test('verify: the skipped run the ship label starts does not count', t => {
     assert.equal(result.status, status, result.log)
     assert.match(result.log, pattern)
   }
+})
+
+test('verify: with a list of checks, every one must pass', t => {
+  const ctx = releasePr(t)
+  const CHECK_NAME = 'pr-check / Release PR\nValidate\n'
+  const passed = run(t, ctx, 'verify.sh', checkEnv(t, { CHECK_NAME }))
+  assert.equal(passed.status, 0, passed.log)
+  assert.match(passed.log, /'pr-check \/ Release PR' passed/)
+  assert.match(passed.log, /'Validate' passed/)
+
+  for (const [validate, pattern] of [
+    ['completed failure', /'Validate' concluded 'failure'/],
+    ['in_progress null', /'Validate' is still 'in_progress'/],
+    ['', /'Validate' never ran/],
+  ]) {
+    const env = checkEnv(t, { CHECK_NAME, GH_CHECK_VALIDATE: validate, CHECK_TIMEOUT: '0' })
+    const result = run(t, ctx, 'verify.sh', env)
+    assert.equal(result.status, 1, result.log)
+    assert.match(result.log, pattern)
+  }
+
+  const empty = run(t, ctx, 'verify.sh', checkEnv(t, { CHECK_NAME: '\n' }))
+  assert.equal(empty.status, 1)
+  assert.match(empty.log, /No check to verify/)
 })
 
 test('verify: dev moved, main has commits dev does not, or dev has a merge commit', t => {

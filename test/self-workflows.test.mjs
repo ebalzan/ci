@@ -62,6 +62,14 @@ test('the template job names are kept, so required checks still match', () => {
   }
 })
 
+test('release waits for the checks of pr-checks.yml, Validate included', () => {
+  const [, list] = read(SELF, 'release.yml').match(/^ {10}check-name: \|\n((?: {12}.+\n)+)/m)
+  const names = list.trim().split(/\n */)
+  assert.deepEqual(names, ['pr-check / Release PR', 'Validate'])
+  const jobs = jobNames(read(SELF, 'pr-checks.yml'))
+  for (const name of names) assert.ok(jobs.includes(name), name)
+})
+
 test('only release keeps push credentials', () => {
   for (const file of readdirSync(SELF)) {
     const persists = /^ {10}checkout-persist-credentials: true$/m.test(read(SELF, file))

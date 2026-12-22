@@ -117,7 +117,15 @@ Its check (`pr-check / Release PR`) holds it to the computed title. It also requ
 
 When the release PR's check passes, **add the `ship` label**. The **Release** workflow then does this:
 
-1. **Verify.** `dev` is still the PR's head, `main` fast-forwards to it, there's no merge commit, and the PR check passed. If the check is still running, it waits. Adding the label doesn't run the check again: PR Checks skips that one event, and Release reads the result the commit already has. Removing the label still runs it.
+1. **Verify.** `dev` is still the PR's head, `main` fast-forwards to it, there's no merge commit, and the PR check passed. If the check is still running, it waits. Adding the label doesn't run the check again: PR Checks skips that one event, and Release reads the result the commit already has. Removing the label still runs it. To hold the release on the repo's own jobs too, list them in `release.yml`, one job name per line (the list replaces the default, so keep the PR check in it):
+   ```yaml
+   - id: release
+     uses: ebalzan/ci/actions/release@v2
+     with:
+       check-name: |
+         pr-check / Release PR
+         Validate
+   ```
 2. **Version and tag.** It recomputes the title and requires it to equal the PR's. In a Node repo it commits `chore(release): X.Y.Z` to bump `package.json`. Then it pushes **`main` and `dev` to that same commit**, along with `vX.Y.Z` and the moving major tag `vX`, in **one atomic push**.
 3. **Publish.** It creates the GitHub Release `vX.Y.Z`, using the PR's description as the notes.
 4. **Deploy.** It calls the repo's own `.github/workflows/deploy.yml` with the new tag.
@@ -319,7 +327,7 @@ npm test               # node:test, on throwaway git repos with a stubbed gh
 
 The same flow applies here, with the same four workflows in [`.github/workflows`](.github/workflows): Auto PR, PR Checks, Release and Deploy. They aren't onboarded copies (`onboard` refuses this repo). They run the actions by local path (`./actions/<name>`) from the commit under test, not from `ebalzan/ci/actions/…@v2`, so a PR that changes a check is held to the changed check. That includes `./actions/setup`: a local action has to be on disk before it runs, so each job starts with a sparse checkout of `actions/setup` alone, and setup then checks out the repo and sets up Node.
 
-- **PR Checks** adds a `Validate` job: `npm run check`, `lint`, `format:check` and `test`.
+- **PR Checks** adds a `Validate` job: `npm run check`, `lint`, `format:check` and `test`. Release waits for it too, so a red test holds the release.
 - **Release** (the `ship` label) moves `vX.Y.Z` and the major tag `vX`, which is how every onboarded repo gets the release.
 - **Deploy** publishes the tag to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no token). Set it up once on npmjs.com for `ebalzan/ci`, workflow `release.yml` (and `deploy.yml` for runs by hand), environment `npm`. A version npm already has is skipped.
 
