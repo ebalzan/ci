@@ -65,7 +65,7 @@
     "@commitlint/cli": "21.3.0"
   },
   "devDependencies": {
-    "@ebalzan/config": "1.0.0",
+    "@ebalzan/config": "2.0.0",
     "danger": "14.2.0",
     "eslint": "10.17.0",
     "git-cliff": "2.14.2",
